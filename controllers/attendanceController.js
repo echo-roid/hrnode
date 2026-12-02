@@ -69,8 +69,8 @@ const parseJsonSafe = (value, fallback) => {
 const loadSettings = async () => {
   const [rows] = await pool.query(
     `SELECT working_hours, working_days, late_threshold_config, overtime_config
-       FROM leave_settings
-      LIMIT 1`
+     FROM leave_settings
+     LIMIT 1`
   );
 
   const defaults = {
@@ -85,38 +85,81 @@ const loadSettings = async () => {
     allowCompensatoryLeave: false,
   };
 
-  if (!rows.length) return defaults;
+  // Check if database row exists
+  if (!rows || rows.length === 0) {
+    return defaults;
+  }
 
   const s = rows[0];
-  const lateCfg = parseJsonSafe(s.late_threshold_config, {});
-  const otCfg = parseJsonSafe(s.overtime_config, {});
-  const workingDays = parseJsonSafe(s.working_days, defaults.workingDays);
+
+  const lateCfg = parseJsonSafe(
+    s.late_threshold_config,
+    {}
+  );
+
+  const otCfg = parseJsonSafe(
+    s.overtime_config,
+    {}
+  );
+
+  const parsedWorkingDays = parseJsonSafe(
+    s.working_days,
+    defaults.workingDays
+  );
+
+  // Convert working_days number into an array
+  let workingDays;
+
+  if (Array.isArray(parsedWorkingDays)) {
+    workingDays = parsedWorkingDays;
+  } else if (
+    typeof parsedWorkingDays === 'number' &&
+    parsedWorkingDays > 0 &&
+    parsedWorkingDays <= 7
+  ) {
+    workingDays = Array.from(
+      { length: parsedWorkingDays },
+      (_, i) => i + 1
+    );
+  } else {
+    workingDays = defaults.workingDays;
+  }
 
   return {
     workingHours:
-      typeof s.working_hours === 'number' && s.working_hours > 0
-        ? s.working_hours
+      Number(s.working_hours) > 0
+        ? Number(s.working_hours)
         : defaults.workingHours,
-    workingDays:
-      Array.isArray(workingDays) && workingDays.length
-        ? workingDays
-        : defaults.workingDays,
-    officeStartTime: lateCfg.officeStartTime || defaults.officeStartTime,
+
+    workingDays,
+
+    officeStartTime:
+      lateCfg.officeStartTime ||
+      defaults.officeStartTime,
+
     halfDayLateThresholdMinutes:
       lateCfg.halfDayLateThresholdMinutes ??
       defaults.halfDayLateThresholdMinutes,
+
     halfSalaryDeductionEnabled:
       lateCfg.halfSalaryDeductionEnabled ??
       defaults.halfSalaryDeductionEnabled,
+
     allowOvertimeAdjustmentForLateArrival:
       lateCfg.allowOvertimeAdjustmentForLateArrival ??
       defaults.allowOvertimeAdjustmentForLateArrival,
+
     minimumOvertimeHours:
-      otCfg.minimumOvertimeHours ?? defaults.minimumOvertimeHours,
+      otCfg.minimumOvertimeHours ??
+      defaults.minimumOvertimeHours,
+
     allowOvertimePayment:
-      otCfg.allowOvertimePayment ?? defaults.allowOvertimePayment,
+      otCfg.allowOvertimePayment ??
+      defaults.allowOvertimePayment,
+
     allowCompensatoryLeave:
-      otCfg.allowCompensatoryLeave ?? defaults.allowCompensatoryLeave,
+      otCfg.allowCompensatoryLeave ??
+      defaults.allowCompensatoryLeave,
   };
 };
 
