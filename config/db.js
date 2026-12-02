@@ -25,10 +25,10 @@ const fs = require('fs');
 const path = require('path');
 
 const pool = mysql.createPool({
-  host: "mysql-23dc6f96-bhardwajsaurav87-5a7d.l.aivencloud.com",
-  port: Number(process.env.DB_PORT || 19042),
+  host: "mysql-2b6ebc1-marketing-db9e.f.aivencloud.com",
+  port: Number(process.env.DB_PORT || 17435),
   user: "avnadmin",
-  password: "AVNS_lbivPhOKWxfr_qsgVb-",
+  password: "AVNS_ruMe2G9g8qTPfHppHOe",
   database:"defaultdb",
   ssl: {
     ca: fs.readFileSync(
