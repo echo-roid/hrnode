@@ -4,6 +4,12 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const path = require('path');
 
+
+const JWT_SECRET =
+  '4f7d2a8e1b3c9f6a5d0e2b8c7a1d5f3e9b2c6a8d1f4e7c3b9a5d2e8f1c6a4b7';
+const JWT_REFRESH_SECRET =
+  '9b3a7e2d5c8f1a4b6d9e3c7a2b5d8f1c4e9a6b3d7e2c5a8f1b4d9';
+
 const authController = {
   /* ============================================================
      LOGIN  (checks admins table first, then employees)
@@ -43,13 +49,13 @@ const authController = {
             designation: admin.designation,
             userType: 'admin'
           },
-          process.env.JWT_SECRET,
+          JWT_SECRET,
           { expiresIn: '15m' }
         );
 
         const refreshToken = jwt.sign(
           { email: admin.email, userType: 'admin' },
-          process.env.JWT_REFRESH_SECRET,
+          JWT_REFRESH_SECRET,
           { expiresIn: '7d' }
         );
 
@@ -60,17 +66,22 @@ const authController = {
           maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
-        const { password: _, reset_token, reset_token_expiration, ...adminData } = admin;
+        const {
+          password: _,
+          reset_token,
+          reset_token_expiration,
+          ...adminData
+        } = admin;
 
         return res.json({
           success: true,
           accessToken,
           userType: 'admin',
-          employee: adminData   // keep the same key so frontend stays compatible
+          employee: adminData
         });
       }
 
-      // 2️⃣ Fall back to employees table
+      // 2️⃣ Fall back to employees
       const [employees] = await pool.execute(
         'SELECT * FROM employees WHERE email = ?',
         [email]
@@ -101,13 +112,13 @@ const authController = {
           designation: employee.designation,
           userType: 'employee'
         },
-        process.env.JWT_SECRET,
+        JWT_SECRET,
         { expiresIn: '15m' }
       );
 
       const refreshToken = jwt.sign(
         { email: employee.email, userType: 'employee' },
-        process.env.JWT_REFRESH_SECRET,
+        JWT_REFRESH_SECRET,
         { expiresIn: '7d' }
       );
 
@@ -129,7 +140,6 @@ const authController = {
         userType: 'employee',
         employee: employeeData
       });
-
     } catch (error) {
       console.error('Login Error:', error);
       res.status(500).json({
